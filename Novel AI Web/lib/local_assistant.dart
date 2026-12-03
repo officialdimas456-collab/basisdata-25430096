@@ -8,6 +8,13 @@ class _KnowledgeEntry {
 }
 
 class LocalAssistant {
+  static final _greeting = RegExp(
+    r'^(?:h+a+l+o+|h+e+l+o+|h+a+i+|h+i+|h+e+y+|selamat (?:pagi|siang|sore|malam)|pagi|siang|sore|malam|assalamualaikum|assalamu alaikum|slm|yo)(?:\s+(?:kak|semua))?$',
+  );
+  static final _greetingPrefix = RegExp(
+    r'^(?:h+a+l+o+|h+e+l+o+|h+a+i+|h+i+|h+e+y+|selamat (?:pagi|siang|sore|malam)|pagi|siang|sore|malam|assalamualaikum|assalamu alaikum|slm|yo)\s+',
+  );
+
   String? _lastTopic;
   String? _lastExample;
   String? _storyPremise;
@@ -167,20 +174,115 @@ class LocalAssistant {
       'Gunakan kata sandi panjang dan unik untuk setiap akun, aktifkan verifikasi dua langkah, dan jangan berikan kode verifikasi kepada orang lain. Waspadai tautan atau pesan yang mendesak dan periksa alamat situs sebelum masuk.',
       'Pengelola kata sandi dapat membantu membuat serta menyimpan kata sandi unik tanpa harus menghafal semuanya.',
     ),
+    _KnowledgeEntry(
+      ['kenapa hujan', 'proses hujan', 'siklus air', 'hujan'],
+      'hujan dan siklus air',
+      'Hujan terjadi ketika uap air di udara mendingin dan berkumpul menjadi titik-titik air di awan. Saat titik-titik itu cukup berat, air jatuh ke bumi sebagai hujan. Air kemudian mengalir atau meresap, lalu siklusnya berulang.',
+      'Panas matahari menguapkan air laut; uap naik, mendingin menjadi awan, lalu dapat turun sebagai hujan.',
+    ),
+    _KnowledgeEntry(
+      ['kenapa langit biru', 'mengapa langit biru', 'langit berwarna biru'],
+      'warna langit',
+      'Langit tampak biru karena molekul udara menyebarkan cahaya biru dari Matahari lebih kuat daripada sebagian besar warna lain. Saat matahari terbit atau terbenam, cahaya menempuh jalur lebih panjang di atmosfer sehingga langit dapat tampak merah atau jingga.',
+      'Warna langit bisa berubah saat matahari terbit, terbenam, atau ketika banyak awan dan partikel di udara.',
+    ),
+    _KnowledgeEntry(
+      ['matahari', 'bintang terdekat bumi'],
+      'Matahari',
+      'Matahari adalah bintang yang menjadi sumber cahaya dan panas utama bagi Bumi. Gravitasi Matahari juga membantu menjaga planet-planet tetap mengorbitnya.',
+      'Bumi membutuhkan sekitar satu tahun untuk menyelesaikan satu orbit mengelilingi Matahari.',
+    ),
+    _KnowledgeEntry(
+      ['planet bumi', 'bumi tempat tinggal', 'planet tempat kita tinggal'],
+      'Bumi',
+      'Bumi adalah planet tempat kita tinggal. Bumi memiliki air dalam bentuk cair di permukaannya, atmosfer yang mendukung kehidupan, dan satu satelit alami bernama Bulan.',
+      'Bumi berputar pada porosnya, menyebabkan pergantian siang dan malam.',
+    ),
+    _KnowledgeEntry(
+      ['oksigen', 'udara untuk bernapas', 'fungsi paru paru'],
+      'oksigen dan pernapasan',
+      'Oksigen adalah gas yang dibutuhkan banyak makhluk hidup untuk proses memperoleh energi. Manusia mengambil oksigen dari udara melalui paru-paru, lalu darah mengantarkannya ke seluruh tubuh.',
+      'Saat mengembuskan napas, tubuh mengeluarkan karbon dioksida sebagai salah satu hasil proses tersebut.',
+    ),
+    _KnowledgeEntry(
+      ['berapa hari dalam seminggu', 'hari dalam seminggu', 'nama hari'],
+      'hari dalam seminggu',
+      'Dalam satu minggu ada tujuh hari: Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, dan Minggu.',
+      'Urutan hari dapat dimulai dari Senin atau Minggu, bergantung pada kebiasaan atau kalender yang digunakan.',
+    ),
+    _KnowledgeEntry(
+      ['mata uang indonesia', 'uang indonesia', 'rupiah'],
+      'mata uang Indonesia',
+      'Mata uang resmi Indonesia adalah rupiah, dengan kode mata uang IDR dan simbol Rp.',
+      'Contoh penulisan harga: Rp10.000.',
+    ),
+    _KnowledgeEntry(
+      ['indonesia merdeka', 'hari kemerdekaan indonesia', '17 agustus 1945'],
+      'hari kemerdekaan Indonesia',
+      'Indonesia memproklamasikan kemerdekaan pada 17 Agustus 1945.',
+      'Tanggal 17 Agustus diperingati setiap tahun sebagai Hari Kemerdekaan Indonesia.',
+    ),
+    _KnowledgeEntry(
+      ['apa itu komputer', 'komputer adalah', 'fungsi komputer'],
+      'komputer',
+      'Komputer adalah perangkat elektronik yang menerima, mengolah, menyimpan, dan menampilkan data berdasarkan instruksi.',
+      'Aplikasi pengolah kata menerima ketikan, mengolahnya menjadi dokumen, lalu menyimpan atau menampilkannya.',
+    ),
+    _KnowledgeEntry(
+      ['apa itu demokrasi', 'demokrasi adalah', 'arti demokrasi'],
+      'demokrasi',
+      'Demokrasi adalah cara mengatur pemerintahan yang memberi warga kesempatan berpartisipasi, misalnya dengan memilih wakil atau pemimpin dan menyampaikan pendapat sesuai hukum.',
+      'Pemilihan umum adalah salah satu cara warga memilih wakilnya.',
+    ),
+    _KnowledgeEntry(
+      ['kenapa perlu tidur', 'manfaat tidur', 'fungsi tidur', 'tidur penting'],
+      'manfaat tidur',
+      'Tidur memberi tubuh dan otak waktu untuk beristirahat dan memulihkan diri. Kebutuhan tidur berbeda menurut usia dan kondisi setiap orang.',
+      'Menjaga jadwal tidur yang teratur dan mengurangi layar sebelum tidur dapat membantu sebagian orang membangun kebiasaan tidur yang baik.',
+    ),
+    _KnowledgeEntry(
+      ['daur ulang', 'cara mendaur ulang', 'sampah plastik'],
+      'daur ulang',
+      'Daur ulang mengolah bahan bekas menjadi bahan atau barang yang dapat digunakan kembali. Pisahkan sampah sesuai aturan setempat karena tidak semua bahan dapat didaur ulang di setiap daerah.',
+      'Botol plastik yang bersih dan dipilah dapat diserahkan ke fasilitas daur ulang yang menerimanya.',
+    ),
   ];
 
   String reply(String input, {bool novelMode = false}) {
-    final text = _normalize(input);
+    var text = _normalize(input);
     if (text.isEmpty) return 'Tulis pertanyaan atau topik yang ingin dibahas.';
 
-    if (RegExp(r'^(halo|hai|hi|pagi|siang|sore|malam|assalamualaikum)\b')
+    if (_greeting.hasMatch(text)) {
+      return 'Halo! Apa yang ingin kamu tanyakan? Aku bisa membantu pertanyaan dasar, pengetahuan umum, hitungan sederhana, dan ide cerita.';
+    }
+    text = text.replaceFirst(_greetingPrefix, '').trim();
+    if (text.isEmpty) {
+      return 'Halo! Apa yang ingin kamu tanyakan?';
+    }
+
+    if (RegExp(
+      r'(apa yang kamu ketahui|apa saja yang kamu tahu|kamu tahu apa|kamu bisa apa|apa yang bisa kamu lakukan|bisa bantu apa|apa saja kemampuanmu|kemampuan kamu|what can you do)',
+    ).hasMatch(text)) {
+      return 'Aku bisa menjawab sejumlah pertanyaan dasar dan pengetahuan umum, menjelaskan istilah, membantu hitungan sederhana, memberi saran belajar, serta membantu menyusun karakter dan cerita. Aku bekerja offline, jadi pengetahuanku terbatas. Kalau aku belum memahami pertanyaanmu, aku akan minta penjelasan dengan sopan.';
+    }
+
+    if (RegExp(r'^(apa kabar|apa kabar kamu|kabar kamu|how are you)$')
         .hasMatch(text)) {
-      return 'Halo! Aku Novel AI versi offline. Aku bisa menjawab beberapa topik umum, membantu hitungan, dan memberi kerangka ide cerita. Mau bahas apa?';
+      return 'Baik, terima kasih sudah bertanya! Ada yang ingin kamu obrolkan?';
+    }
+
+    if (RegExp(r'^(terima kasih|makasih|makasih ya|thanks|thank you)$')
+        .hasMatch(text)) {
+      return 'Sama-sama! Senang bisa membantu.';
+    }
+
+    if (RegExp(r'^(selamat tinggal|sampai jumpa|dadah|bye)$').hasMatch(text)) {
+      return 'Sampai jumpa! Silakan kembali kapan saja kalau ingin bertanya.';
     }
 
     if (RegExp(r'(siapa kamu|kamu siapa|tentang kamu|kamu ai apa)')
         .hasMatch(text)) {
-      return 'Aku Novel AI versi offline. Jawabanku berasal dari aturan dan pengetahuan bawaan aplikasi, bukan model sebesar Gemini. Untuk hal yang belum kuketahui, aku akan meminta konteks daripada mengarang.';
+      return 'Aku Novel AI, asisten offline yang menjawab berdasarkan pengetahuan bawaan aplikasi. Aku bukan model generatif besar dan tidak bisa mencari informasi terbaru di internet, tetapi aku akan berusaha menjawab dengan jelas dan mengakui kalau belum tahu.';
     }
 
     if (RegExp(r'(jam berapa|tanggal berapa|hari apa|waktu sekarang)')
@@ -191,7 +293,10 @@ class LocalAssistant {
     final calculation = _calculate(input);
     if (calculation != null) return calculation;
 
-    if (novelMode) return _novelReply(input, text);
+    if (novelMode) {
+      final novelReply = _novelReply(input, text);
+      if (novelReply != null) return novelReply;
+    }
 
     if (RegExp(r'(lanjut|lebih detail|contohnya|contoh lain|jelaskan lagi)')
             .hasMatch(text) &&
@@ -204,9 +309,7 @@ class LocalAssistant {
     for (final entry in _knowledge) {
       var score = 0;
       for (final keyword in entry.keywords) {
-        final matches = keyword == 'ai'
-            ? RegExp(r'\bai\b').hasMatch(text)
-            : text.contains(keyword);
+        final matches = _matchesKeyword(text, keyword);
         if (matches) {
           score += keyword.contains(' ') ? 3 : 1;
         }
@@ -223,10 +326,15 @@ class LocalAssistant {
       return '${bestMatch.answer}\n\nContoh: ${bestMatch.example}';
     }
 
-    return 'Aku belum punya jawaban yang cukup pasti untuk pertanyaan itu karena mode ini berjalan tanpa model AI. Coba tanyakan lebih spesifik tentang Flutter, Dart, SQL, basis data, API, web, debugging, atau penulisan cerita.';
+    return 'Maaf, saya tidak memahami maksud Anda. Bisa jelaskan dengan kata lain atau beri sedikit konteks? Saya bekerja offline dan tidak ingin mengarang jawaban.';
   }
 
-  String _novelReply(String input, String text) {
+  bool _matchesKeyword(String text, String keyword) {
+    if (keyword.contains(' ')) return text.contains(keyword);
+    return RegExp('\\b${RegExp.escape(keyword)}\\b').hasMatch(text);
+  }
+
+  String? _novelReply(String input, String text) {
     final prompt = input.trim();
     if (RegExp(r'\b(lanjut|teruskan|lanjutkan|bab berikutnya)\b')
         .hasMatch(text)) {
@@ -239,7 +347,9 @@ class LocalAssistant {
         .hasMatch(text)) {
       return _startStory(prompt);
     }
-    if (RegExp(r'(karakter|tokoh|protagonis|antagonis)').hasMatch(text)) {
+    if (RegExp(
+      r'(buat karakter|buat tokoh|karakter|tokoh utama|protagonis|antagonis)',
+    ).hasMatch(text)) {
       return 'Ide karakter dari "$prompt":\n\n'
           '**Nama:** Nara\n'
           '**Tujuan:** Membuktikan bahwa arsip kota menyembunyikan sejarah keluarganya.\n'
@@ -248,7 +358,9 @@ class LocalAssistant {
           '**Konflik:** Semakin dekat pada kebenaran, semakin besar risiko yang ditanggung sahabatnya.\n\n'
           'Agar karakternya terasa hidup, beri ia pilihan sulit yang menguji kelemahannya.';
     }
-    if (RegExp(r'(konflik|alur|plot|twist|masalah)').hasMatch(text)) {
+    if (RegExp(
+      r'(konflik(?: cerita)?|alur(?: cerita)?|plot|twist(?: cerita)?|masalah cerita)',
+    ).hasMatch(text)) {
       return 'Kerangka konflik untuk "$prompt":\n\n'
           '1. **Pemicu:** Tokoh menemukan sesuatu yang bertentangan dengan keyakinannya.\n'
           '2. **Tekanan:** Setiap upaya memperbaiki keadaan menimbulkan konsekuensi baru.\n'
@@ -256,11 +368,15 @@ class LocalAssistant {
           '4. **Akibat:** Pilihan itu mengubah hubungan serta arah cerita.\n\n'
           'Buat petunjuk awal sebelum mengungkap twist agar pembaca merasa kejutan itu masuk akal.';
     }
-    return 'Untuk mengembangkan "$prompt", tentukan tiga hal berikut:\n\n'
-        '1. **Tokoh:** Apa yang paling ia inginkan dan apa yang ia takutkan?\n'
-        '2. **Hambatan:** Siapa atau apa yang membuat tujuannya sulit dicapai?\n'
-        '3. **Perubahan:** Keputusan apa yang memaksanya berubah?\n\n'
-        'Balas dengan genre, latar, atau jenis tokoh yang kamu inginkan; aku akan bantu susun premis lokal.';
+    if (RegExp(r'(premis|sinopsis|ide cerita|tema cerita|judul novel)')
+        .hasMatch(text)) {
+      return 'Untuk mengembangkan "$prompt", tentukan tiga hal berikut:\n\n'
+          '1. **Tokoh:** Apa yang paling ia inginkan dan apa yang ia takutkan?\n'
+          '2. **Hambatan:** Siapa atau apa yang membuat tujuannya sulit dicapai?\n'
+          '3. **Perubahan:** Keputusan apa yang memaksanya berubah?\n\n'
+          'Balas dengan genre, latar, atau jenis tokoh yang kamu inginkan; aku akan bantu susun premis.';
+    }
+    return null;
   }
 
   String _startStory(String prompt) {

@@ -31,6 +31,43 @@ void main() {
         assistant.reply('Bagaimana cara menjaga password tetap aman?'),
         contains('kata sandi panjang dan unik'),
       );
+      expect(
+        assistant.reply('Kenapa langit berwarna biru?'),
+        contains('menyebarkan cahaya biru'),
+      );
+      expect(
+        assistant.reply('Berapa hari dalam seminggu?'),
+        contains('ada tujuh hari'),
+      );
+      expect(
+        assistant.reply('Kapan Indonesia merdeka?'),
+        contains('17 Agustus 1945'),
+      );
+    });
+
+    test('handles common greetings and asks about its capabilities', () {
+      final assistant = LocalAssistant();
+
+      expect(assistant.reply('haloo'), contains('Halo!'));
+      expect(
+        assistant.reply('haloo, apa yang kamu ketahui?'),
+        contains('pengetahuan umum'),
+      );
+      expect(assistant.reply('apa kabar?'), contains('terima kasih'));
+      expect(assistant.reply('makasih'), contains('Sama-sama'));
+    });
+
+    test('answers basic questions in novel mode too', () {
+      final assistant = LocalAssistant();
+
+      expect(
+        assistant.reply('Apa itu komputer?', novelMode: true),
+        contains('perangkat elektronik'),
+      );
+      expect(
+        assistant.reply('Apa maksud kata zorbantuk?', novelMode: true),
+        contains('Maaf, saya tidak memahami maksud Anda'),
+      );
     });
 
     test('calculates expressions with precedence and parentheses', () {
@@ -44,8 +81,8 @@ void main() {
       final assistant = LocalAssistant();
 
       expect(
-        assistant.reply('Apa kabar cuaca di planet Mars hari ini?'),
-        contains('tanpa model AI'),
+        assistant.reply('Apa maksud kata zorbantuk?'),
+        contains('Maaf, saya tidak memahami maksud Anda'),
       );
     });
 
