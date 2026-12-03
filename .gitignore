@@ -1,2 +1,9 @@
 *.env
 kredensial*.txt
+
+# Generated Flutter artifacts for the Novel AI web app
+/Novel AI Web/.dart_tool/
+/Novel AI Web/build/
+/Novel AI Web/.flutter-plugins-dependencies
+/Novel AI Web/.packages
+/Novel AI Web/.pub/
