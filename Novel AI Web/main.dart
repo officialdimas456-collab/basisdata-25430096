@@ -25,6 +25,7 @@ class ChatMessage {
 class ChatHistoryItem {
   final String id;
   final String title;
+  final bool isTitleCustom;
   final String mode;
   final String messagesJson;
   final String updatedAt;
@@ -32,6 +33,7 @@ class ChatHistoryItem {
   ChatHistoryItem({
     required this.id,
     required this.title,
+    this.isTitleCustom = false,
     required this.mode,
     required this.messagesJson,
     required this.updatedAt,
@@ -40,6 +42,7 @@ class ChatHistoryItem {
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
+        'isTitleCustom': isTitleCustom,
         'mode': mode,
         'messages': messagesJson,
         'updatedAt': updatedAt,
@@ -51,6 +54,7 @@ class ChatHistoryItem {
     return ChatHistoryItem(
       id: json['id']?.toString() ?? 'legacy-$updatedAt-$title',
       title: title,
+      isTitleCustom: json['isTitleCustom'] == true,
       mode: json['mode']?.toString() ?? 'free',
       messagesJson: json['messages']?.toString() ?? '[]',
       updatedAt: updatedAt,
@@ -252,9 +256,11 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
       final existingIndex = _chatHistory.indexWhere(
         (item) => item.id == _currentChatId,
       );
+      final previous = existingIndex >= 0 ? _chatHistory[existingIndex] : null;
       final historyItem = ChatHistoryItem(
         id: _currentChatId,
-        title: title,
+        title: previous?.isTitleCustom == true ? previous!.title : title,
+        isTitleCustom: previous?.isTitleCustom ?? false,
         mode: _mode.name,
         messagesJson: messagesJson,
         updatedAt: DateTime.now().toIso8601String(),
@@ -858,42 +864,40 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
                                     Navigator.pop(sheetContext);
                                     _restoreHistoryItem(item);
                                   },
-                                  trailing: IconButton(
-                                    tooltip: 'Hapus',
-                                    icon: const Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 20,
-                                    ),
-                                    onPressed: () async {
-                                      final removed = _chatHistory[index];
-                                      setSheetState(() {
-                                        _chatHistory.removeAt(index);
-                                      });
-                                      final prefs = _preferences ??
-                                          await SharedPreferences.getInstance();
-                                      if (removed.id == _currentChatId) {
-                                        _currentChatId = DateTime.now()
-                                            .microsecondsSinceEpoch
-                                            .toString();
-                                        setState(() => _messages.clear());
-                                        await prefs.remove(
-                                          _storageKey('messages'),
-                                        );
-                                        await prefs.setString(
-                                          _storageKey('activeChatId'),
-                                          _currentChatId,
-                                        );
+                                  trailing: PopupMenuButton<String>(
+                                    tooltip: 'Aksi riwayat',
+                                    onSelected: (action) async {
+                                      if (action == 'rename') {
+                                        try {
+                                          final renamed =
+                                              await _renameHistoryItem(item);
+                                          if (renamed == true && mounted) {
+                                            setSheetState(() {});
+                                          }
+                                        } catch (error) {
+                                          _showHistoryError(error);
+                                        }
+                                      } else if (action == 'delete') {
+                                        try {
+                                          await _deleteHistoryItem(item);
+                                          if (mounted) {
+                                            setSheetState(() {});
+                                          }
+                                        } catch (error) {
+                                          _showHistoryError(error);
+                                        }
                                       }
-                                      await prefs.setString(
-                                        _historyKey(),
-                                        jsonEncode(
-                                          _chatHistory
-                                              .map((item) => item.toJson())
-                                              .toList(),
-                                        ),
-                                      );
-                                      if (mounted) setState(() {});
                                     },
+                                    itemBuilder: (context) => const [
+                                      PopupMenuItem(
+                                        value: 'rename',
+                                        child: Text('Ganti judul'),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Hapus riwayat'),
+                                      ),
+                                    ],
                                   ),
                                 );
                               },
@@ -928,6 +932,89 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
     } on FormatException {
       return 0;
     }
+  }
+
+  void _showHistoryError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Gagal memperbarui riwayat: $error')),
+    );
+  }
+
+  Future<bool?> _renameHistoryItem(ChatHistoryItem item) async {
+    final controller = TextEditingController(text: item.title);
+    try {
+      final title = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Ganti judul riwayat'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 60,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(hintText: 'Masukkan judul baru'),
+            onSubmitted: (value) {
+              if (value.trim().isNotEmpty) {
+                Navigator.pop(dialogContext, value.trim());
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final value = controller.text.trim();
+                if (value.isNotEmpty) {
+                  Navigator.pop(dialogContext, value);
+                }
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      );
+      if (title == null || title.isEmpty) return false;
+
+      final index = _chatHistory.indexWhere((entry) => entry.id == item.id);
+      if (index < 0) return false;
+      _chatHistory[index] = ChatHistoryItem(
+        id: item.id,
+        title: title,
+        isTitleCustom: true,
+        mode: item.mode,
+        messagesJson: item.messagesJson,
+        updatedAt: item.updatedAt,
+      );
+      final prefs = _preferences ?? await SharedPreferences.getInstance();
+      await prefs.setString(
+        _historyKey(),
+        jsonEncode(_chatHistory.map((entry) => entry.toJson()).toList()),
+      );
+      if (mounted) setState(() {});
+      return true;
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _deleteHistoryItem(ChatHistoryItem item) async {
+    _chatHistory.removeWhere((entry) => entry.id == item.id);
+    final prefs = _preferences ?? await SharedPreferences.getInstance();
+    if (item.id == _currentChatId) {
+      _currentChatId = DateTime.now().microsecondsSinceEpoch.toString();
+      _messages.clear();
+      await prefs.remove(_storageKey('messages'));
+      await prefs.setString(_storageKey('activeChatId'), _currentChatId);
+      if (mounted) setState(() {});
+    }
+    await prefs.setString(
+      _historyKey(),
+      jsonEncode(_chatHistory.map((entry) => entry.toJson()).toList()),
+    );
   }
 
   Future<void> _restoreHistoryItem(ChatHistoryItem item) async {
