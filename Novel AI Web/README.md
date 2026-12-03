@@ -1,18 +1,25 @@
 # Novel AI Web
 
-Flutter Web chat app. Percakapan dan preferensi disimpan lokal di browser.
+Flutter Web chat app dengan jawaban lokal tanpa API key. Riwayat dan preferensi
+disimpan di browser yang digunakan.
 
 ## Jalankan lokal
 
 ```powershell
 flutter pub get
-flutter run -d chrome -t main.dart --dart-define=GEMINI_API_KEY=<API_KEY>
+flutter run -d chrome -t main.dart
 ```
 
-Jangan commit API key atau memasukkannya ke build web publik. Aplikasi yang
-di-host sebagai static site membutuhkan backend/proxy untuk memanggil Gemini
-dengan key yang disimpan secara aman di server. Tanpa backend tersebut, UI
-dan penyimpanan riwayat tetap tersedia, tetapi jawaban AI tidak dapat diproses.
+Mode offline dapat menjawab hitungan, sapaan, tanggal, dan topik dasar seperti
+Flutter, basis data, AI, fotosintesis, perubahan iklim, internet, gravitasi,
+serta keamanan akun. Di mode Novel, aplikasi dapat membuat cerita pendek
+bertahap; balas `lanjut` untuk bab selanjutnya. Konteks cerita disimpan pada
+obrolan aktif dan dipulihkan saat riwayat dibuka.
+
+Kemampuannya terbatas dan tidak setara model generatif seperti Gemini. Jawaban
+dibuat dari pengetahuan dan pola bawaan aplikasi, bukan hasil pencarian web atau
+pemahaman model besar. Untuk pertanyaan di luar pengetahuan bawaan, aplikasi
+akan memberi tahu bahwa ia belum tahu alih-alih mengarang jawaban.
 
 ## GitHub Pages
 

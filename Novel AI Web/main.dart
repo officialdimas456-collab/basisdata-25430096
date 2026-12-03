@@ -2,12 +2,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:novel_ai/local_assistant.dart';
 
-const String kGeminiApiKey = String.fromEnvironment('GEMINI_API_KEY');
 const String kGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
-const String kGeminiModel = 'gemini-3.5-flash-lite';
 
 void main() {
   runApp(const NovelAiApp());
@@ -103,6 +101,7 @@ class NovelAiHomePage extends StatefulWidget {
 class _NovelAiHomePageState extends State<NovelAiHomePage> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final LocalAssistant _localAssistant = LocalAssistant();
   final List<ChatMessage> _messages = [];
 
   AssistantMode _mode = AssistantMode.free;
@@ -118,22 +117,6 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
   String? _accountName;
   String? _accountPhotoUrl;
   SharedPreferences? _preferences;
-
-  static const String _freeSystemPrompt =
-      'Kamu adalah Novel AI, asisten cerdas berbahasa Indonesia yang akurat, hangat, '
-      'logis, dan adaptif. Jawab pertanyaan dengan memahami maksud dan konteks percakapan '
-      'sebelumnya. Jika ada ketidakjelasan, ajukan pertanyaan penjelas singkat. Untuk masalah '
-      'teknis berikan langkah yang dapat diuji, hindari klaim tanpa dasar, dan perbaiki jawaban '
-      'ketika pengguna memberi koreksi.';
-
-  static const String _novelSystemPrompt =
-      'Kamu adalah Novel AI, editor dan penulis kreatif berbahasa Indonesia yang konsisten '
-      'mempertahankan karakter, latar, alur, sudut pandang, gaya, dan aturan dunia cerita. '
-      'Analisis konteks, susun premis dan konflik yang orisinal, hindari kebetulan plot yang '
-      'mudah ditebak, dan beri naskah atau revisi yang terstruktur serta detail.';
-
-  String get _activeSystemPrompt =>
-      _mode == AssistantMode.free ? _freeSystemPrompt : _novelSystemPrompt;
 
   @override
   void initState() {
@@ -208,6 +191,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
     }
     final saved = prefs.getString(_storageKey('messages'));
     if (saved == null) {
+      _localAssistant.clearContext();
       if (mounted) setState(() => _messages.clear());
       return;
     }
@@ -229,6 +213,12 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
                 .where((item) => item.text.isNotEmpty),
           );
       });
+      _localAssistant.restoreContext(
+        _messages
+            .where((message) => message.role == 'user')
+            .map((message) => message.text),
+        novelMode: _mode == AssistantMode.novel,
+      );
     } catch (_) {}
   }
 
@@ -299,6 +289,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
         _isGuestMode = false;
         _messages.clear();
       });
+      _localAssistant.clearContext();
       await _loadAccountChat();
       await _loadChatHistory();
     } catch (e) {
@@ -326,6 +317,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
       _messages.clear();
       _mode = AssistantMode.free;
     });
+    _localAssistant.clearContext();
     await _loadAccountChat();
     await _loadChatHistory();
   }
@@ -333,6 +325,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
   Future<void> _resetChat() async {
     if (_messages.isNotEmpty) await _saveAccountChat();
     _currentChatId = DateTime.now().microsecondsSinceEpoch.toString();
+    _localAssistant.clearContext();
     setState(() {
       _messages.clear();
     });
@@ -347,6 +340,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
     _closeDrawerIfNeeded();
     await _saveAccountChat();
     _currentChatId = DateTime.now().microsecondsSinceEpoch.toString();
+    _localAssistant.clearContext();
     setState(() {
       _mode = newMode;
       _messages.clear();
@@ -382,116 +376,32 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
       _messages.add(ChatMessage(role: 'user', text: text));
       _isLoading = true;
     });
-    _saveAccountChat();
     _inputController.clear();
     _scrollToBottom();
 
-    final uri = Uri.https(
-      'generativelanguage.googleapis.com',
-      '/v1beta/models/$kGeminiModel:generateContent',
-      {'key': kGeminiApiKey},
-    );
-
-    final payload = {
-      'systemInstruction': {
-        'parts': [
-          {'text': _activeSystemPrompt},
-        ],
-      },
-      'contents': _messages
-          .skip(_messages.length > 24 ? _messages.length - 24 : 0)
-          .map(
-            (m) => {
-              'role': m.role,
-              'parts': [
-                {'text': m.text},
-              ],
-            },
-          )
-          .toList(),
-      'generationConfig': {'temperature': 0.8, 'topP': 0.95},
-    };
-
     try {
-      if (kGeminiApiKey.isEmpty) {
-        throw StateError(
-          'GEMINI_API_KEY belum disetel. Untuk uji lokal, jalankan Flutter '
-          'dengan --dart-define=GEMINI_API_KEY=<API_KEY_BARU>.',
-        );
-      }
-
-      final response = await http
-          .post(
-            uri,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(payload),
-          )
-          .timeout(
-            const Duration(seconds: 45),
-            onTimeout: () => throw Exception(
-              'Permintaan ke Gemini melewati batas 45 detik. Coba kirim pesan lagi.',
+      await _saveAccountChat();
+      await Future<void>.delayed(
+        Duration(milliseconds: _smoothAnimation ? 280 : 0),
+      );
+      if (!mounted) return;
+      setState(() {
+        _messages.add(
+          ChatMessage(
+            role: 'model',
+            text: _localAssistant.reply(
+              text,
+              novelMode: _mode == AssistantMode.novel,
             ),
-          );
-
-      final decodedResponse = jsonDecode(response.body);
-      if (decodedResponse is! Map<String, dynamic>) {
-        throw const FormatException('Respons Gemini bukan objek JSON.');
-      }
-      final data = decodedResponse;
-      if (response.statusCode != 200) {
-        final error = data['error'];
-        final errMsg = error is Map<String, dynamic>
-            ? error['message']?.toString() ?? 'Gagal memanggil API'
-            : 'Gagal memanggil API (HTTP ${response.statusCode})';
-        throw Exception(errMsg);
-      }
-
-      final candidates = data['candidates'];
-      final candidate = candidates is List &&
-              candidates.isNotEmpty &&
-              candidates.first is Map<String, dynamic>
-          ? candidates.first as Map<String, dynamic>
-          : null;
-      final content = candidate?['content'];
-      final parts = content is Map<String, dynamic> ? content['parts'] : null;
-      final replyParts = parts is List
-          ? parts
-              .whereType<Map<String, dynamic>>()
-              .map((part) => part['text'])
-              .whereType<String>()
-              .toList()
-          : <String>[];
-      final reply = replyParts.join();
-      final promptFeedback = data['promptFeedback'];
-      final blockReason = promptFeedback is Map<String, dynamic>
-          ? promptFeedback['blockReason']?.toString()
-          : null;
-      final finishReason = candidate?['finishReason']?.toString();
-
-      if (reply.trim().isEmpty) {
-        if (blockReason != null || finishReason == 'SAFETY') {
-          throw Exception(
-            'Gemini menolak permintaan karena batasan keselamatan. '
-            'Coba ubah atau persempit pertanyaannya.',
-          );
-        }
-        throw Exception(
-          'Gemini mengirim jawaban kosong'
-          '${finishReason == null ? '.' : ' (alasan: $finishReason).'}',
+          ),
         );
-      }
-
-      if (!mounted) return;
-      setState(() {
-        _messages.add(ChatMessage(role: 'model', text: reply));
       });
       await _saveAccountChat();
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _messages.add(ChatMessage(role: 'model', text: 'Error: $e'));
-      });
-      await _saveAccountChat();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memproses obrolan lokal: $error')),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -533,6 +443,24 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
             Text(
               'Novel AI',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+            ),
+            SizedBox(width: 8),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Color(0xFFEDE5FA),
+                borderRadius: BorderRadius.all(Radius.circular(20)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                child: Text(
+                  'OFFLINE',
+                  style: TextStyle(
+                    color: Color(0xFF673AB7),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -761,8 +689,8 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
           const SizedBox(height: 6),
           Text(
             isFree
-                ? 'Tanyakan apa saja—coding, pelajaran, ide proyek, atau diskusi harian.'
-                : 'Mulai tulis ide cerita, karakter, atau adegan novelmu.',
+                ? 'Jawaban offline untuk hitungan dan topik umum seperti coding, basis data, dan web. Tidak setara model Gemini.'
+                : 'Buat ide karakter dan kerangka cerita secara offline. Jawabannya terbatas, tetapi bisa digunakan tanpa API key.',
             style: const TextStyle(
               fontSize: 14.5,
               color: Color(0xFF5E5C6E),
@@ -953,7 +881,9 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
             autofocus: true,
             maxLength: 60,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'Masukkan judul baru'),
+            decoration: const InputDecoration(
+              hintText: 'Masukkan judul baru',
+            ),
             onSubmitted: (value) {
               if (value.trim().isNotEmpty) {
                 Navigator.pop(dialogContext, value.trim());
@@ -1007,6 +937,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
     if (item.id == _currentChatId) {
       _currentChatId = DateTime.now().microsecondsSinceEpoch.toString();
       _messages.clear();
+      _localAssistant.clearContext();
       await prefs.remove(_storageKey('messages'));
       await prefs.setString(_storageKey('activeChatId'), _currentChatId);
       if (mounted) setState(() {});
@@ -1041,6 +972,12 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
                 .where((message) => message.text.isNotEmpty),
           );
       });
+      _localAssistant.restoreContext(
+        _messages
+            .where((message) => message.role == 'user')
+            .map((message) => message.text),
+        novelMode: _mode == AssistantMode.novel,
+      );
       await _saveAccountChat();
     } on FormatException catch (error) {
       if (!mounted) return;
@@ -1270,9 +1207,20 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
                 ),
               ),
               _DrawerPromptItem(
-                label: 'Buatkan premis cerita fantasi dengan tokoh misterius',
+                label: 'Buatkan cerita fantasi tentang rahasia kuno',
                 onTap: () => _useQuickPrompt(
-                  'Buatkan premis cerita fantasi dengan tokoh utama yang menyimpan rahasia kuno.',
+                  'Buatkan cerita fantasi tentang tokoh utama yang menemukan rahasia kuno.',
+                ),
+              ),
+              _DrawerPromptItem(
+                label: 'Apa itu fotosintesis?',
+                onTap: () =>
+                    _useQuickPrompt('Jelaskan fotosintesis dengan sederhana.'),
+              ),
+              _DrawerPromptItem(
+                label: 'Bagaimana cara menjaga password tetap aman?',
+                onTap: () => _useQuickPrompt(
+                  'Bagaimana cara menjaga password tetap aman?',
                 ),
               ),
             ],
