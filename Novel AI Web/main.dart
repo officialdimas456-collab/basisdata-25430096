@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -88,7 +91,119 @@ class NovelAiApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const NovelAiHomePage(),
+      home: const NovelAiSplashScreen(),
+    );
+  }
+}
+
+class NovelAiSplashScreen extends StatefulWidget {
+  const NovelAiSplashScreen({super.key});
+
+  @override
+  State<NovelAiSplashScreen> createState() => _NovelAiSplashScreenState();
+}
+
+class _NovelAiSplashScreenState extends State<NovelAiSplashScreen> {
+  Timer? _splashTimer;
+  bool _showSplash = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _splashTimer = Timer(const Duration(milliseconds: 2700), () {
+      if (mounted) setState(() => _showSplash = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _splashTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const NovelAiHomePage(),
+        AnimatedOpacity(
+          opacity: _showSplash ? 1 : 0,
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeOut,
+          child: IgnorePointer(
+            ignoring: !_showSplash,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fill(
+                  child: ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        color: const Color(0xB9111016),
+                      ),
+                    ),
+                  ),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.center,
+                      radius: 0.9,
+                      colors: [
+                        Color(0x337C3AED),
+                        Color(0x5517151F),
+                      ],
+                    ),
+                  ),
+                ),
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: const BoxDecoration(
+                          color: Color(0x22FFFFFF),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x887C3AED),
+                              blurRadius: 54,
+                              spreadRadius: 14,
+                            ),
+                          ],
+                        ),
+                        child: const PurpleOpenBookBadge(size: 88),
+                      ),
+                      const SizedBox(height: 28),
+                      const Text(
+                        'Selamat datang di',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'NOVEL AI',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
