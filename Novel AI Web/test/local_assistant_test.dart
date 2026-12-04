@@ -57,6 +57,53 @@ void main() {
       expect(assistant.reply('makasih'), contains('Sama-sama'));
     });
 
+    test('uses the supplied local conversation vocabulary', () {
+      final assistant = LocalAssistant();
+
+      expect(
+        assistant.reply('selamat pagi'),
+        contains('energi dan ide-ide segar'),
+      );
+      expect(
+        assistant.reply('ide novel'),
+        contains('penjaga toko buku tua'),
+      );
+      expect(
+        assistant.reply('versi aplikasi'),
+        contains('versi 1.0.0'),
+      );
+    });
+
+    test('uses randomized topic replies with a matching emoji', () {
+      final engine = NovelAiLocalEngine();
+      final answer = engine.answerQuestion('Bagaimana mengatur proyek?');
+
+      expect(
+        answer,
+        anyOf(
+          contains('Pecah target besar'),
+          contains('Uji satu bagian fitur'),
+          contains('Catat hal yang berhasil'),
+        ),
+      );
+      expect(answer, anyOf(contains('🎯'), contains('📝'), contains('✅')));
+      expect(engine.answerIfMatched('zorbantuk'), isNull);
+    });
+
+    test('uses the local engine for supported unmatched topics', () {
+      final assistant = LocalAssistant();
+      final answer = assistant.reply('Bagaimana mengatur proyek baru?');
+
+      expect(
+        answer,
+        anyOf(
+          contains('Pecah target besar'),
+          contains('Uji satu bagian fitur'),
+          contains('Catat hal yang berhasil'),
+        ),
+      );
+    });
+
     test('answers basic questions in novel mode too', () {
       final assistant = LocalAssistant();
 
@@ -92,6 +139,38 @@ void main() {
       expect(
         assistant.reply('Buat karakter antagonis', novelMode: true),
         contains('Konflik:'),
+      );
+    });
+
+    test('uses the v3 story engine and keeps its story context', () {
+      final assistant = LocalAssistant();
+
+      final opening = assistant.reply(
+        'Buatkan cerita misteri tokoh utama Rika di Stasiun Tua tentang surat rahasia',
+        novelMode: true,
+      );
+      expect(opening, contains('Bab 1'));
+      expect(opening, contains('Rika'));
+      expect(opening, contains('Stasiun Tua'));
+      expect(opening, contains('surat rahasia'));
+
+      final nextChapter = assistant.reply('lanjutkan', novelMode: true);
+      expect(nextChapter, contains('Bab 2'));
+      expect(nextChapter, contains('tokoh utama'));
+
+      final dialogue = assistant.reply('buat dialog', novelMode: true);
+      expect(dialogue, contains('Adegan Dialog'));
+      expect(dialogue, contains('Rika'));
+
+      expect(
+        assistant.reply('status cerita', novelMode: true),
+        contains('Tokoh Utama: Rika'),
+      );
+
+      assistant.reply('reset cerita', novelMode: true);
+      expect(
+        assistant.reply('status cerita', novelMode: true),
+        contains('Tokoh Utama: Arlon'),
       );
     });
 

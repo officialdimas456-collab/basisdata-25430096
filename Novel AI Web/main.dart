@@ -4,8 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:novel_ai/local_assistant.dart';
+import 'package:novel_ai/online_assistant.dart';
 
 const String kGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+const String kOnlineAssistantUrl = String.fromEnvironment('NOVEL_AI_API_URL');
 
 void main() {
   runApp(const NovelAiApp());
@@ -102,6 +104,8 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final LocalAssistant _localAssistant = LocalAssistant();
+  final OnlineAssistantClient _onlineAssistant =
+      OnlineAssistantClient(endpoint: kOnlineAssistantUrl);
   final List<ChatMessage> _messages = [];
 
   AssistantMode _mode = AssistantMode.free;
@@ -385,22 +389,31 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
         Duration(milliseconds: _smoothAnimation ? 280 : 0),
       );
       if (!mounted) return;
-      setState(() {
-        _messages.add(
-          ChatMessage(
-            role: 'model',
-            text: _localAssistant.reply(
+      final reply = kOnlineAssistantUrl.isNotEmpty
+          ? await _onlineAssistant.reply(
+              messages: _messages
+                  .map(
+                    (message) => OnlineChatMessage(
+                      role: message.role,
+                      text: message.text,
+                    ),
+                  )
+                  .toList(),
+              mode: _mode.name,
+            )
+          : _localAssistant.reply(
               text,
               novelMode: _mode == AssistantMode.novel,
-            ),
-          ),
-        );
+            );
+      if (!mounted) return;
+      setState(() {
+        _messages.add(ChatMessage(role: 'model', text: reply));
       });
       await _saveAccountChat();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memproses obrolan lokal: $error')),
+        SnackBar(content: Text('Gagal memproses obrolan: $error')),
       );
     } finally {
       if (mounted) {
@@ -416,6 +429,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
   void dispose() {
     _inputController.dispose();
     _scrollController.dispose();
+    _onlineAssistant.close();
     super.dispose();
   }
 
@@ -437,25 +451,29 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
         shape: Border(bottom: BorderSide(color: line)),
         title: Row(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            PurpleOpenBookBadge(size: 28),
-            SizedBox(width: 8),
+          children: [
+            const PurpleOpenBookBadge(size: 28),
+            const SizedBox(width: 8),
             Text(
               'Novel AI',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: Color(0xFFEDE5FA),
-                borderRadius: BorderRadius.all(Radius.circular(20)),
+                color: kOnlineAssistantUrl.isNotEmpty
+                    ? const Color(0xFFE7F5EB)
+                    : const Color(0xFFEDE5FA),
+                borderRadius: const BorderRadius.all(Radius.circular(20)),
               ),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 child: Text(
-                  'OFFLINE',
+                  kOnlineAssistantUrl.isNotEmpty ? 'ONLINE' : 'OFFLINE',
                   style: TextStyle(
-                    color: Color(0xFF673AB7),
+                    color: kOnlineAssistantUrl.isNotEmpty
+                        ? const Color(0xFF237A3B)
+                        : const Color(0xFF673AB7),
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                   ),
@@ -617,46 +635,54 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
                       constraints: const BoxConstraints(maxWidth: 900),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
-                        child: Container(
-                          padding: const EdgeInsets.only(
-                            left: 16,
-                            right: 6,
-                            top: 4,
-                            bottom: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: softBg,
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(color: line),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: TextField(
-                                  controller: _inputController,
-                                  textInputAction: TextInputAction.send,
-                                  onSubmitted: (_) => _sendMessage(),
-                                  decoration: InputDecoration(
-                                    hintText: _mode == AssistantMode.free
-                                        ? 'Tanya apa saja...'
-                                        : 'Tanya Novel AI...',
-                                    border: InputBorder.none,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.only(
+                                left: 16,
+                                right: 6,
+                                top: 4,
+                                bottom: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: softBg,
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(color: line),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _inputController,
+                                      textInputAction: TextInputAction.send,
+                                      onSubmitted: (_) => _sendMessage(),
+                                      decoration: InputDecoration(
+                                        hintText: _mode == AssistantMode.free
+                                            ? 'Ayo cari inspirasi...'
+                                            : 'Mulai tulis novelmu...',
+                                        border: InputBorder.none,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  IconButton.filled(
+                                    onPressed: _isLoading ? null : _sendMessage,
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: purple,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.arrow_upward_rounded,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              IconButton.filled(
-                                onPressed: _isLoading ? null : _sendMessage,
-                                style: IconButton.styleFrom(
-                                  backgroundColor: purple,
-                                  foregroundColor: Colors.white,
-                                ),
-                                icon: const Icon(
-                                  Icons.arrow_upward_rounded,
-                                  size: 20,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(height: 8),
+                            _buildPromptSuggestions(line, softBg),
+                          ],
                         ),
                       ),
                     ),
@@ -689,16 +715,60 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
           const SizedBox(height: 6),
           Text(
             isFree
-                ? 'Jawaban offline untuk hitungan dan topik umum seperti coding, basis data, dan web. Tidak setara model Gemini.'
-                : 'Buat ide karakter dan kerangka cerita secara offline. Jawabannya terbatas, tetapi bisa digunakan tanpa API key.',
+                ? 'Ayo temukan inspirasi baru, ceritakan ide yang kamu pikirkan, atau mulai obrolan santai.'
+                : 'Mulai tulis ide cerita, ciptakan karakter, susun alur, dan kembangkan novelmu bersama Novel AI.',
             style: const TextStyle(
               fontSize: 14.5,
               color: Color(0xFF5E5C6E),
               height: 1.5,
             ),
           ),
+          if (kOnlineAssistantUrl.isEmpty) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'Mode online belum tersambung. Deploy Cloudflare Worker untuk mengaktifkan Google Search.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFF777286),
+                height: 1.4,
+              ),
+            ),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildPromptSuggestions(Color line, Color softBg) {
+    final prompts = _mode == AssistantMode.free
+        ? const [
+            ('Ayo cari inspirasi', 'Ayo bantu aku menemukan inspirasi baru.'),
+            ('Obrolan ringan', 'Ajak aku ngobrol ringan tentang hal menarik.'),
+            (
+              'Sudut pandang baru',
+              'Bantu aku melihat ide ini dari sudut pandang baru.'
+            ),
+          ]
+        : const [
+            ('Mulai ide cerita', 'Bantu aku mulai menulis ide cerita.'),
+            ('Ciptakan karakter', 'Bantu aku menciptakan karakter yang unik.'),
+            ('Susun alur novel', 'Bantu aku menyusun alur untuk novelku.'),
+            ('Buat adegan pembuka', 'Bantu aku menulis adegan pembuka novel.'),
+          ];
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 0,
+      children: prompts.map((prompt) {
+        return ActionChip(
+          label: Text(prompt.$1),
+          onPressed: () => _useQuickPrompt(prompt.$2),
+          backgroundColor: softBg,
+          side: BorderSide(color: line),
+          labelStyle: const TextStyle(fontSize: 11.5),
+          visualDensity: VisualDensity.compact,
+        );
+      }).toList(),
     );
   }
 
@@ -1191,7 +1261,7 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
               ),
               const SizedBox(height: 20),
               const Text(
-                'CONTOH PERTANYAAN',
+                'MULAI DARI SINI',
                 style: TextStyle(
                   color: Color(0xFF9E9BB0),
                   fontSize: 11,
@@ -1201,26 +1271,43 @@ class _NovelAiHomePageState extends State<NovelAiHomePage> {
               ),
               const SizedBox(height: 8),
               _DrawerPromptItem(
-                label: 'Jelaskan konsep basis data relasional secara singkat',
+                label: _mode == AssistantMode.free
+                    ? 'Ayo cari inspirasi baru'
+                    : 'Mulai tulis ide cerita',
                 onTap: () => _useQuickPrompt(
-                  'Jelaskan konsep basis data relasional dan primary key secara singkat.',
+                  _mode == AssistantMode.free
+                      ? 'Ayo bantu aku menemukan inspirasi baru.'
+                      : 'Bantu aku mulai menulis ide cerita.',
                 ),
               ),
               _DrawerPromptItem(
-                label: 'Buatkan cerita fantasi tentang rahasia kuno',
+                label: _mode == AssistantMode.free
+                    ? 'Ajak aku ngobrol ringan'
+                    : 'Ciptakan karakter yang unik',
                 onTap: () => _useQuickPrompt(
-                  'Buatkan cerita fantasi tentang tokoh utama yang menemukan rahasia kuno.',
+                  _mode == AssistantMode.free
+                      ? 'Ajak aku ngobrol ringan tentang hal menarik.'
+                      : 'Bantu aku menciptakan karakter yang unik.',
                 ),
               ),
               _DrawerPromptItem(
-                label: 'Apa itu fotosintesis?',
-                onTap: () =>
-                    _useQuickPrompt('Jelaskan fotosintesis dengan sederhana.'),
+                label: _mode == AssistantMode.free
+                    ? 'Temukan sudut pandang baru'
+                    : 'Susun alur novelmu',
+                onTap: () => _useQuickPrompt(
+                  _mode == AssistantMode.free
+                      ? 'Bantu aku melihat ide ini dari sudut pandang baru.'
+                      : 'Bantu aku menyusun alur untuk novelku.',
+                ),
               ),
               _DrawerPromptItem(
-                label: 'Bagaimana cara menjaga password tetap aman?',
+                label: _mode == AssistantMode.free
+                    ? 'Ceritakan hal yang menginspirasi'
+                    : 'Bayangkan adegan pembuka',
                 onTap: () => _useQuickPrompt(
-                  'Bagaimana cara menjaga password tetap aman?',
+                  _mode == AssistantMode.free
+                      ? 'Ceritakan hal menarik yang bisa menginspirasiku.'
+                      : 'Bantu aku menulis adegan pembuka novel.',
                 ),
               ),
             ],

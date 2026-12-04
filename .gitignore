@@ -7,3 +7,5 @@ kredensial*.txt
 /Novel AI Web/.flutter-plugins-dependencies
 /Novel AI Web/.packages
 /Novel AI Web/.pub/
+/Novel AI Web/worker/.dev.vars
+/Novel AI Web/worker/.wrangler/

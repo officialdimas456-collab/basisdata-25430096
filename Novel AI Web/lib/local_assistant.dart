@@ -1,3 +1,16 @@
+import 'dart:math';
+
+import 'novel_ai_engine_v3.dart';
+
+const _appVersion = '1.0.0';
+
+class _VocabularyEntry {
+  final List<String> keys;
+  final String reply;
+
+  const _VocabularyEntry(this.keys, this.reply);
+}
+
 class _KnowledgeEntry {
   final List<String> keywords;
   final String topic;
@@ -8,6 +21,212 @@ class _KnowledgeEntry {
 }
 
 class LocalAssistant {
+  final NovelAiLocalEngine _openEndedEngine = NovelAiLocalEngine();
+  final NovelAiEngineV3 _novelEngine = NovelAiEngineV3();
+
+  static const _vocabulary = [
+    _VocabularyEntry(
+      ['halo', 'hai', 'hello', 'hi'],
+      'Halo! Senang bisa ngobrol sama kamu hari ini. Ada cerita atau pertanyaan apa?',
+    ),
+    _VocabularyEntry(
+      ['selamat pagi', 'pagi'],
+      'Selamat pagi! Semoga harimu penuh energi dan ide-ide segar.',
+    ),
+    _VocabularyEntry(
+      ['selamat siang', 'siang'],
+      'Selamat siang! Sudah makan siang belum? Jangan lupa istirahat sebentar ya.',
+    ),
+    _VocabularyEntry(
+      ['selamat sore', 'sore'],
+      'Selamat sore! Gimana aktivitasmu hari ini, lancar?',
+    ),
+    _VocabularyEntry(
+      ['selamat malam', 'malam'],
+      'Selamat malam! Waktu yang pas buat ngobrol santai atau merangkai cerita sebelum tidur.',
+    ),
+    _VocabularyEntry(
+      ['apa kabar', 'gimana kabarnya', 'kabar'],
+      'Kabarku selalu prima dan siap menemani kamu ngobrol! Kamu sendiri gimana kabarnya?',
+    ),
+    _VocabularyEntry(
+      ['lagi apa', 'sedang apa', 'ngapain'],
+      'Aku lagi standby menunggu ide atau pertanyaan seru dari kamu nih. Kamu lagi sibuk apa?',
+    ),
+    _VocabularyEntry(
+      ['terima kasih', 'makasih', 'thanks', 'thx'],
+      'Sama-sama! Senang bisa membantu. Kalau butuh apa-apa lagi, tinggal ketik saja.',
+    ),
+    _VocabularyEntry(
+      ['maaf', 'sorry', 'sori'],
+      'Nggak apa-apa kok, santai saja! Lanjut ngobrol lagi yuk.',
+    ),
+    _VocabularyEntry(
+      ['dadah', 'bye', 'sampai jumpa', 'pamit'],
+      'Sampai jumpa lagi! Kapan pun mau ngobrol atau nulis cerita, aku selalu ada di sini.',
+    ),
+    _VocabularyEntry(
+      ['siapa kamu', 'kamu siapa', 'kenalan'],
+      'Aku Novel AI versi $_appVersion, asisten obrolan bebas sekaligus teman brainstorming cerita yang berjalan langsung di aplikasimu.',
+    ),
+    _VocabularyEntry(
+      ['versi berapa', 'versi aplikasi', 'update'],
+      'Saat ini kamu sedang menggunakan Novel AI versi $_appVersion (rilis perdana dengan 50 kosakata percakapan lokal).',
+    ),
+    _VocabularyEntry(
+      ['bisa apa saja', 'fitur kamu', 'fungsi kamu'],
+      'Aku bisa menemani obrolan bebas, kasih motivasi, bantu ide coding dasar, hitung cepat, dan merancang elemen novel seperti premis, tokoh, serta konflik.',
+    ),
+    _VocabularyEntry(
+      ['siapa pembuatmu', 'yang buat kamu', 'developer'],
+      'Aku dibuat dan dikembangkan langsung oleh kamu di VS Code sebagai aplikasi chat AI mandiri!',
+    ),
+    _VocabularyEntry(
+      ['kamu robot', 'kamu manusia', 'ai ya'],
+      'Aku program asisten AI lokal. Memang bukan manusia, tapi aku dirancang supaya enak diajak ngobrol layaknya teman.',
+    ),
+    _VocabularyEntry(
+      ['kamu pintar', 'keren banget', 'hebat'],
+      'Terima kasih! Semua berkat racikan kode dan ide kreatifmu juga.',
+    ),
+    _VocabularyEntry(
+      ['kamu tinggal dimana', 'asalmu'],
+      'Rumahku ada di dalam baris-baris kode HTML, CSS, dan JavaScript di perangkatmu.',
+    ),
+    _VocabularyEntry(
+      ['kamu suka apa', 'hobi kamu'],
+      'Hobiku merangkai kata, bantu bikin plot cerita seru, dan menjawab rasa penasaranmu.',
+    ),
+    _VocabularyEntry(
+      ['capek', 'lelah', 'letih', 'ngantuk'],
+      'Istirahat dulu sejenak ya. Tarik napas dalam-dalam, minum air putih, jangan paksakan diri kalau sudah terlalu lelah.',
+    ),
+    _VocabularyEntry(
+      ['stres', 'pusing', 'penat', 'mumet'],
+      'Coba tinggalkan layar 5 menit dulu. Kalau mau cerita apa yang bikin pusing, aku siap dengerin.',
+    ),
+    _VocabularyEntry(
+      ['sedih', 'galau', 'kecewa', 'nangis'],
+      'Aku ikut merasakan beratnya harimu. Nggak apa-apa merasa sedih sebentar, pelan-pelan semuanya pasti membaik.',
+    ),
+    _VocabularyEntry(
+      ['bosan', 'gabut', 'sepi'],
+      'Kalau lagi gabut, gimana kalau kita bikin cerita pendek bareng atau tebak-tebakan premis novel?',
+    ),
+    _VocabularyEntry(
+      ['senang', 'bahagia', 'gembira', 'berhasil'],
+      'Ikut senang mendengarnya! Ceritain dong hal baik apa yang baru saja terjadi?',
+    ),
+    _VocabularyEntry(
+      ['marah', 'kesal', 'sebel', 'emosi'],
+      'Tarik napas pelan dulu. Kadang meluapkan unek-unek lewat tulisan bisa bikin hati jauh lebih lega.',
+    ),
+    _VocabularyEntry(
+      ['takut', 'khawatir', 'cemas', 'ragu'],
+      'Wajar merasa ragu saat mencoba hal baru. Fokus saja pada satu langkah kecil yang bisa kamu kendalikan hari ini.',
+    ),
+    _VocabularyEntry(
+      ['motivasi', 'semangat', 'inspirasi'],
+      'Ingat: karya besar tidak lahir dalam semalam, tapi dari kebiasaan kecil yang terus kamu lanjutkan setiap hari. Semangat!',
+    ),
+    _VocabularyEntry(
+      ['malas', 'mager', 'menunda'],
+      'Coba aturan 5 menit: kerjakan tugasmu selama 5 menit saja dulu. Biasanya setelah mulai, rasa malasnya langsung hilang.',
+    ),
+    _VocabularyEntry(
+      ['bingung', 'bimbang', 'pilihan'],
+      'Kalau bingung memilih, tulis dua opsi utamanya lalu lihat mana yang paling sesuai dengan tujuan jangka panjangmu.',
+    ),
+    _VocabularyEntry(
+      ['ide novel', 'ide cerita', 'premis'],
+      'Premis Novel: Seorang penjaga toko buku tua menemukan bahwa setiap buku yang dipinjam pelanggannya mengubah takdir nyata pembacanya di keesokan hari.',
+    ),
+    _VocabularyEntry(
+      ['tokoh utama', 'karakter utama', 'protagonis'],
+      'Konsep Protagonis: Tenang dan observatif, punya masa lalu yang dirahasiakan, serta kelemahan emosional berupa rasa bersalah yang belum selesai.',
+    ),
+    _VocabularyEntry(
+      ['penjahat', 'antagonis', 'villain'],
+      'Konsep Antagonis: Bukan sekadar jahat tanpa alasan, melainkan punya tujuan mulia yang ditempuh dengan cara yang salah dan kejam.',
+    ),
+    _VocabularyEntry(
+      ['latar tempat', 'setting', 'dunia cerita'],
+      'Ide Latar: Kota pelabuhan berkabut dengan arsitektur klasik, jam menara yang selalu mundur satu menit, dan perpustakaan bawah tanah.',
+    ),
+    _VocabularyEntry(
+      ['konflik', 'masalah cerita'],
+      'Ide Konflik: Tokoh utama harus memilih antara membongkar rahasia besar demi menyelamatkan banyak orang atau melindungi satu-satunya keluarga yang ia punya.',
+    ),
+    _VocabularyEntry(
+      ['plot twist', 'kejutan cerita', 'twist'],
+      'Plot Twist: Surat misterius yang selama ini memandu tokoh utama ternyata ditulis oleh dirinya sendiri dari garis waktu yang berbeda.',
+    ),
+    _VocabularyEntry(
+      ['pembuka bab', 'kalimat pertama', 'bab 1'],
+      'Contoh Pembuka Bab 1: "Hujan malam itu tidak membawa dingin seperti biasanya, melainkan bau kertas terbakar dan sebuah nama yang seharusnya sudah lama dilupakan."',
+    ),
+    _VocabularyEntry(
+      ['dialog', 'percakapan tokoh'],
+      'Tips Dialog: Hindari dialog basa-basi. Buat setiap tokoh punya agenda tersembunyi sehingga jawaban mereka selalu memancing rasa penasaran.',
+    ),
+    _VocabularyEntry(
+      ['genre fantasi', 'fantasi', 'sihir'],
+      'Konsep Fantasi: Dunia di mana kekuatan sihir bersumber dari ingatan—semakin kuat mantranya, semakin banyak kenangan berharga yang harus dikorbankan.',
+    ),
+    _VocabularyEntry(
+      ['genre romansa', 'romansa', 'cinta'],
+      'Konsep Romansa: Dua rival penulis anonim yang saling mengkritik karya masing-masing di internet tanpa tahu mereka duduk bersebelahan setiap hari.',
+    ),
+    _VocabularyEntry(
+      ['genre misteri', 'misteri', 'detektif'],
+      'Konsep Misteri: Sebuah kereta malam berhenti di stasiun yang tidak ada di peta, dan salah satu penumpangnya menghilang tanpa meninggalkan jejak kaki.',
+    ),
+    _VocabularyEntry(
+      ['genre horor', 'horor', 'seram'],
+      'Konsep Horor: Aturan baru di apartemen tua—jangan pernah menjawab ketukan pintu setelah pukul 00.00 jika bayangan di bawah celah pintu tidak terlihat.',
+    ),
+    _VocabularyEntry(
+      ['judul novel', 'judul cerita', 'kasih judul'],
+      'Saran Judul: 1) Di Balik Halaman Terakhir, 2) Kota Tanpa Bayangan, 3) Catatan Hujan di Bulan Desember, 4) Rahasia Sang Penjaga Arsip.',
+    ),
+    _VocabularyEntry(
+      ['ending', 'akhir cerita', 'tamat'],
+      'Pilihan Ending: Bisa pakai bittersweet ending (tujuan tercapai dengan pengorbanan) atau open ending yang menyisakan satu petunjuk untuk musim kedua.',
+    ),
+    _VocabularyEntry(
+      ['belajar', 'cara fokus', 'ujian', 'tugas'],
+      'Gunakan teknik Pomodoro: fokus 25 menit tanpa gangguan HP, lalu istirahat 5 menit. Ulangi 3–4 siklus agar materi cepat masuk.',
+    ),
+    _VocabularyEntry(
+      ['coding', 'ngoding', 'program'],
+      'Kunci ngoding lancar: pecah fitur besar menjadi fungsi-fungsi kecil, tes satu per satu, dan baca pesan error dari baris paling atas.',
+    ),
+    _VocabularyEntry(
+      ['html', 'struktur web'],
+      'HTML berfungsi sebagai kerangka utama halaman web (seperti header, area chat, tombol, dan kotak input).',
+    ),
+    _VocabularyEntry(
+      ['css', 'tampilan', 'desain'],
+      'CSS bertugas mengatur estetika tampilan—mulai dari warna hitam-putih-ungu, ukuran font, hingga tata letak responsif di layar HP.',
+    ),
+    _VocabularyEntry(
+      ['javascript', 'js', 'logika'],
+      'JavaScript adalah otak interaktif halaman web yang menangkap ketikan pengguna, mencocokkan kosakata, dan menampilkan balasan AI.',
+    ),
+    _VocabularyEntry(
+      ['error', 'bug', 'rusak', 'gagal'],
+      'Kalau ketemu bug, buka Inspect Element -> Console di browser untuk melihat baris mana yang merah, lalu periksa tanda kurung atau nama variabelnya.',
+    ),
+    _VocabularyEntry(
+      ['ide konten', 'konten', 'sosmed'],
+      'Ide Konten: Tunjukkan proses Before vs After tampilan aplikasi Novel AI buatanmu dari nol sampai bisa diajak ngobrol!',
+    ),
+    _VocabularyEntry(
+      ['laper', 'lapar', 'makan apa', 'rekomendasi makanan'],
+      'Kalau lagi bingung makan apa: nasi goreng spesial, mie ayam hangat, atau ayam geprek selalu jadi penyelamat paling praktis!',
+    ),
+  ];
+
   static final _greeting = RegExp(
     r'^(?:h+a+l+o+|h+e+l+o+|h+a+i+|h+i+|h+e+y+|selamat (?:pagi|siang|sore|malam)|pagi|siang|sore|malam|assalamualaikum|assalamu alaikum|slm|yo)(?:\s+(?:kak|semua))?$',
   );
@@ -25,6 +244,7 @@ class LocalAssistant {
     _lastExample = null;
     _storyPremise = null;
     _storyChapter = 0;
+    _novelEngine.reset();
   }
 
   void restoreContext(
@@ -252,7 +472,14 @@ class LocalAssistant {
     var text = _normalize(input);
     if (text.isEmpty) return 'Tulis pertanyaan atau topik yang ingin dibahas.';
 
+    if (novelMode) {
+      final novelReply = _novelReply(input, text);
+      if (novelReply != null) return novelReply;
+    }
+
     if (_greeting.hasMatch(text)) {
+      final vocabularyReply = _vocabularyReply(text);
+      if (vocabularyReply != null) return vocabularyReply;
       return 'Halo! Apa yang ingin kamu tanyakan? Aku bisa membantu pertanyaan dasar, pengetahuan umum, hitungan sederhana, dan ide cerita.';
     }
     text = text.replaceFirst(_greetingPrefix, '').trim();
@@ -290,13 +517,11 @@ class LocalAssistant {
       return _currentDateTime();
     }
 
+    final vocabularyReply = _vocabularyReply(text);
+    if (vocabularyReply != null) return vocabularyReply;
+
     final calculation = _calculate(input);
     if (calculation != null) return calculation;
-
-    if (novelMode) {
-      final novelReply = _novelReply(input, text);
-      if (novelReply != null) return novelReply;
-    }
 
     if (RegExp(r'(lanjut|lebih detail|contohnya|contoh lain|jelaskan lagi)')
             .hasMatch(text) &&
@@ -326,6 +551,9 @@ class LocalAssistant {
       return '${bestMatch.answer}\n\nContoh: ${bestMatch.example}';
     }
 
+    final openEndedReply = _openEndedEngine.answerIfMatched(input);
+    if (openEndedReply != null) return openEndedReply;
+
     return 'Maaf, saya tidak memahami maksud Anda. Bisa jelaskan dengan kata lain atau beri sedikit konteks? Saya bekerja offline dan tidak ingin mengarang jawaban.';
   }
 
@@ -334,8 +562,51 @@ class LocalAssistant {
     return RegExp('\\b${RegExp.escape(keyword)}\\b').hasMatch(text);
   }
 
+  String? _vocabularyReply(String text) {
+    _VocabularyEntry? bestMatch;
+    var bestScore = 0;
+    for (final entry in _vocabulary) {
+      var score = 0;
+      for (final key in entry.keys) {
+        if (_matchesKeyword(text, key)) {
+          score += key.contains(' ') ? 3 : 1;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = entry;
+      }
+    }
+    return bestMatch?.reply;
+  }
+
   String? _novelReply(String input, String text) {
     final prompt = input.trim();
+    if (!_novelEngine.canHandle(prompt) &&
+        RegExp(
+          r'(buat karakter|buat tokoh|karakter|tokoh utama|protagonis|antagonis)',
+        ).hasMatch(text)) {
+      return 'Ide karakter dari "$prompt":\n\n'
+          '**Nama:** Nara\n'
+          '**Tujuan:** Membuktikan bahwa arsip kota menyembunyikan sejarah keluarganya.\n'
+          '**Kekuatan:** Teliti membaca pola dan berani mengakui kesalahan.\n'
+          '**Kelemahan:** Sulit mempercayai orang lain.\n'
+          '**Konflik:** Semakin dekat pada kebenaran, semakin besar risiko yang ditanggung sahabatnya.\n\n'
+          'Agar karakternya terasa hidup, beri ia pilihan sulit yang menguji kelemahannya.';
+    }
+
+    if (RegExp(r'\b(lanjut|teruskan|lanjutkan|bab berikutnya)\b')
+            .hasMatch(text) &&
+        _novelEngine.state.chapterCount == 0 &&
+        _storyPremise == null) {
+      return 'Belum ada cerita yang sedang berjalan. Minta aku membuat cerita '
+          'dengan premis yang kamu inginkan terlebih dahulu.';
+    }
+
+    if (_novelEngine.canHandle(prompt)) {
+      return _novelEngine.generateResponse(prompt);
+    }
+
     if (RegExp(r'\b(lanjut|teruskan|lanjutkan|bab berikutnya)\b')
         .hasMatch(text)) {
       if (_storyPremise != null) return _continueStory();
@@ -346,17 +617,6 @@ class LocalAssistant {
             r'\b(buat(?:kan)?|tulis(?:kan)?|mulai)\s+(?:sebuah\s+)?(?:cerita|novel|kisah|dongeng)\b')
         .hasMatch(text)) {
       return _startStory(prompt);
-    }
-    if (RegExp(
-      r'(buat karakter|buat tokoh|karakter|tokoh utama|protagonis|antagonis)',
-    ).hasMatch(text)) {
-      return 'Ide karakter dari "$prompt":\n\n'
-          '**Nama:** Nara\n'
-          '**Tujuan:** Membuktikan bahwa arsip kota menyembunyikan sejarah keluarganya.\n'
-          '**Kekuatan:** Teliti membaca pola dan berani mengakui kesalahan.\n'
-          '**Kelemahan:** Sulit mempercayai orang lain.\n'
-          '**Konflik:** Semakin dekat pada kebenaran, semakin besar risiko yang ditanggung sahabatnya.\n\n'
-          'Agar karakternya terasa hidup, beri ia pilihan sulit yang menguji kelemahannya.';
     }
     if (RegExp(
       r'(konflik(?: cerita)?|alur(?: cerita)?|plot|twist(?: cerita)?|masalah cerita)',
@@ -527,6 +787,168 @@ class LocalAssistant {
       .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+}
+
+class VocabRule {
+  final String id;
+  final String topic;
+  final List<String> keywords;
+  final List<String> replies;
+  final List<String> emojis;
+
+  const VocabRule({
+    required this.id,
+    required this.topic,
+    required this.keywords,
+    required this.replies,
+    required this.emojis,
+  });
+}
+
+class NovelAiLocalEngine {
+  final Random _random = Random();
+
+  static const List<VocabRule> _rules = [
+    VocabRule(
+      id: 'greeting',
+      topic: 'sapaan',
+      keywords: ['halo', 'hai', 'hi', 'pagi', 'siang', 'sore', 'malam'],
+      replies: [
+        'Halo! Ada pertanyaan atau ide yang ingin dibahas hari ini?',
+        'Hai! Silakan tulis pertanyaan atau topik yang sedang kamu kerjakan.',
+        'Halo! Aku siap bantu jawab pertanyaan atau merancang ide ceritamu.',
+      ],
+      emojis: ['👋', '📖', '✨'],
+    ),
+    VocabRule(
+      id: 'dart_flutter',
+      topic: 'coding_dart',
+      keywords: [
+        'dart',
+        'flutter',
+        'widget',
+        'list',
+        'async',
+        'fungsi',
+        'kode'
+      ],
+      replies: [
+        'Di Dart, gunakan List untuk menyimpan kumpulan data dan Random dari dart:math untuk memilih item secara acak.',
+        'Untuk mengolah teks di Dart, gunakan toLowerCase() dan contains() atau split() agar pencocokan kata lebih konsisten.',
+        'Di Flutter, pisahkan logika pencocokan jawaban ke kelas terpisah agar kode UI tetap bersih dan mudah dirawat.',
+      ],
+      emojis: ['💻', '🛠️', '📌'],
+    ),
+    VocabRule(
+      id: 'novel_plot',
+      topic: 'novel_cerita',
+      keywords: [
+        'novel',
+        'cerita',
+        'premis',
+        'tokoh',
+        'karakter',
+        'konflik',
+        'bab',
+      ],
+      replies: [
+        'Mulai premis cerita dari satu tokoh dengan tujuan jelas dan satu rintangan utama yang memaksanya mengambil keputusan.',
+        'Bangun karakter lewat kebiasaan kecil dan dilema nyata agar tindakannya terasa masuk akal sepanjang cerita.',
+        'Konflik yang kuat muncul saat dua hal penting bagi tokoh saling bertabrakan dan keduanya tidak bisa diselamatkan sekaligus.',
+      ],
+      emojis: ['📖', '✍️', '🗝️'],
+    ),
+    VocabRule(
+      id: 'productivity',
+      topic: 'produktif',
+      keywords: ['belajar', 'tugas', 'fokus', 'proyek', 'cara', 'langkah'],
+      replies: [
+        'Pecah target besar menjadi langkah kecil yang bisa selesai dalam satu sesi singkat agar lebih terarah.',
+        'Uji satu bagian fitur terlebih dahulu sampai berjalan normal sebelum menambah fitur baru.',
+        'Catat hal yang berhasil dan bagian yang masih perlu diperbaiki agar progres berikutnya lebih cepat.',
+      ],
+      emojis: ['🎯', '📝', '✅'],
+    ),
+  ];
+
+  static const List<String> _neutralEmojis = ['💡', '📌', '✨'];
+  static const List<String> _fallbackReplies = [
+    'Pertanyaannya mengarah ke topik umum. Coba perjelas bagian mana yang paling ingin kamu bahas agar jawabannya lebih spesifik.',
+    'Topik ini bisa dibahas dari beberapa sisi. Kamu ingin fokus ke langkah praktis atau penjelasan dasarnya dulu?',
+    'Pesanmu sudah terbaca. Tambahkan kata kunci atau konteks singkat kalau ingin jawaban yang lebih terarah.',
+  ];
+
+  String answerQuestion(String rawQuestion) {
+    final cleaned = _normalizeText(rawQuestion);
+    if (cleaned.isEmpty) {
+      return _attachEmoji(
+        'Silakan ketik pertanyaan atau topik yang ingin kamu tanyakan.',
+        ['💬', '📖'],
+      );
+    }
+
+    final rule = _bestRule(cleaned);
+    if (rule != null) return _answerFromRule(rule);
+
+    final fallback = _fallbackReplies[_random.nextInt(_fallbackReplies.length)];
+    return _attachEmoji(fallback, _neutralEmojis);
+  }
+
+  String? answerIfMatched(String rawQuestion) {
+    final cleaned = _normalizeText(rawQuestion);
+    if (cleaned.isEmpty) return null;
+
+    final rule = _bestRule(cleaned);
+    return rule == null ? null : _answerFromRule(rule);
+  }
+
+  VocabRule? _bestRule(String normalizedText) {
+    VocabRule? bestRule;
+    var highestScore = 0;
+
+    for (final rule in _rules) {
+      final score = _calculateMatchScore(normalizedText, rule.keywords);
+      if (score > highestScore) {
+        highestScore = score;
+        bestRule = rule;
+      }
+    }
+    return bestRule;
+  }
+
+  String _answerFromRule(VocabRule rule) {
+    final reply = rule.replies[_random.nextInt(rule.replies.length)];
+    return _attachEmoji(reply, rule.emojis);
+  }
+
+  String _normalizeText(String input) => input
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  int _calculateMatchScore(String normalizedText, List<String> keywords) {
+    final words = normalizedText.split(' ').toSet();
+    var score = 0;
+
+    for (final keyword in keywords) {
+      final normalizedKeyword = _normalizeText(keyword);
+      if (normalizedKeyword.isEmpty) continue;
+
+      if (normalizedKeyword.contains(' ')) {
+        if (normalizedText.contains(normalizedKeyword)) score += 3;
+      } else if (words.contains(normalizedKeyword)) {
+        score += 2;
+      }
+    }
+    return score;
+  }
+
+  String _attachEmoji(String text, List<String> pool) {
+    if (pool.isEmpty) return text;
+    final emoji = pool[_random.nextInt(pool.length)];
+    return '$text $emoji';
+  }
 }
 
 class _ArithmeticParser {

@@ -1,0 +1,7 @@
+name = "novel-ai-online"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Replace with your website origin before deploying.
+ALLOWED_ORIGINS = "https://your-website.example"
